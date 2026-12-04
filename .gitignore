@@ -1,0 +1,21 @@
+# secrets - NEVER commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# dependencies & build output
+node_modules/
+dist/
+coverage/
+
+# legacy local uploads (files are now stored in PostgreSQL)
+server/uploads/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

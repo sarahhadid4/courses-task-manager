@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' http://localhost:4000 ws://localhost:4000; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<title>Courses Task Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#list">Skip to tasks</a>
+
+<!-- LOGIN / REGISTER -->
+<section id="auth" class="auth" hidden>
+  <div class="auth-side"><span class="orb o1" aria-hidden="true"></span><span class="orb o2" aria-hidden="true"></span>
+    <div class="logo"><span class="mark">CT</span><span>Courses Task Manager</span></div>
+    <div class="auth-pitch">
+      <h2>Every deadline,<br>in one place.</h2>
+      <p>Students track assignments, projects and exams. Instructors manage lectures, sessions and attendance. Admins keep everything running.</p>
+      <ul>
+        <li><svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Add only the courses you want to manage</li>
+        <li><svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Track due dates, priorities and progress</li>
+        <li><svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Attach files directly to your tasks</li>
+      </ul>
+    </div>
+    <small class="auth-foot">Built for university students and instructors</small>
+  </div>
+
+  <div class="auth-main">
+    <div class="form-box">
+      <h1 id="authTitle">Welcome back</h1>
+      <p class="lead" id="authLead">Log in to see your tasks and deadlines.</p>
+      <div class="seg" role="tablist">
+        <button role="tab" id="tabLogin" class="on" aria-selected="true" type="button">Log in</button>
+        <button role="tab" id="tabReg" aria-selected="false" type="button">Create account</button>
+      </div>
+      <form id="authForm" novalidate>
+        <fieldset class="field role-pick" id="roleF" hidden>
+          <legend>I am a…</legend>
+          <label class="role-opt"><input type="radio" name="aRole" value="STUDENT" checked><span><b>Student</b><small>Manage my course tasks</small></span></label>
+          <label class="role-opt"><input type="radio" name="aRole" value="INSTRUCTOR"><span><b>Instructor</b><small>Manage lectures &amp; sessions</small></span></label>
+          <label class="role-opt"><input type="radio" name="aRole" value="ADMIN"><span><b>Admin</b><small>Needs approval</small></span></label>
+          <p class="hint" id="adminHint" hidden>Admin accounts must be approved by an existing admin. You will be able to log in once your request is accepted.</p>
+        </fieldset>
+        <div class="field" id="nameF" hidden><label for="aName">Full name</label><input id="aName" autocomplete="name"></div>
+        <div class="field"><label for="aEmail">University email</label><input id="aEmail" type="email" autocomplete="email"></div>
+        <div class="field"><label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password"></div>
+        <label class="show"><input type="checkbox" id="showPw"> Show password</label>
+        <p class="err" id="authErr" role="alert"></p>
+        <button class="btn block" id="authBtn">Log in</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- STUDENT / INSTRUCTOR APP -->
+<div id="app" class="shell" hidden>
+  <aside class="side">
+    <div class="logo"><span class="mark">CT</span><span>Courses Task Manager</span></div>
+    <nav>
+      <button class="nav-btn on" id="navAll"><span>Dashboard</span></button>
+      <div class="nav-h-row"><p class="nav-h" id="courseH">Courses</p><button class="nav-add" id="addCourseBtn" type="button" title="Add a course">+ Add</button></div>
+      <div id="courseNav"></div>
+    </nav>
+    <div class="me">
+      <div class="avatar" id="avatar"></div>
+      <div class="info"><b id="whoName"></b><small id="whoEmail"></small><span class="role-pill" id="roleTag"></span></div>
+      <button class="btn-out" id="logout">Log out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="head">
+      <div><h1 id="hello">Hello</h1><p id="dateLine"></p></div>
+      <button class="btn" id="addBtn">New task</button>
+    </header>
+
+    <div class="stats">
+      <div class="stat blue"><span id="sLbl1">Pending</span><b id="sPend">0</b></div>
+      <div class="stat green"><span id="sLbl2">Completed</span><b id="sDone">0</b></div>
+      <div class="stat red"><span id="sLbl3">Overdue</span><b id="sOver">0</b></div>
+      <div class="stat orange"><span id="sLbl4">Due in 7 days</span><b id="sWeek">0</b></div>
+    </div>
+
+    <div class="progress">
+      <div class="progress-top"><span>Overall progress</span><b id="pct">0%</b></div>
+      <div class="bar"><i id="pctBar" style="width:0%"></i></div>
+    </div>
+
+    <section class="panel analytics-box" aria-label="Course progress and workflows">
+      <div class="analytics-head">
+        <h2>Course Completion Overview</h2>
+        <div class="wf-actions">
+          <button type="button" class="btn ghost sm" id="runRemindersBtn">Run Deadline Reminders</button>
+          <button type="button" class="btn ghost sm" id="notifBtn">Notifications (<span id="notifCount">0</span>)</button>
+        </div>
+      </div>
+      <div id="courseChart" class="chart-grid"></div>
+      <div id="notifPanel" class="notif-drawer" hidden></div>
+    </section>
+
+    <section class="panel">
+      <div class="seg tabs" id="seg">
+        <button data-s="all" class="on">All tasks <i id="cAll">0</i></button>
+        <button data-s="pending">Pending <i id="cPend">0</i></button>
+        <button data-s="done">Completed <i id="cDone">0</i></button>
+      </div>
+      <div class="toolbar">
+        <input id="q" type="search" placeholder="Search tasks" aria-label="Search tasks">
+        <select id="fSubject" aria-label="Filter by course"></select>
+        <select id="fDeadline" aria-label="Filter by deadline">
+          <option value="all">Any deadline</option>
+          <option value="overdue">Overdue</option>
+          <option value="today">Due today</option>
+          <option value="week">Next 7 days</option>
+          <option value="later">Later</option>
+        </select>
+      </div>
+      <div class="thead"><span></span><span>Task</span><span>Course</span><span>Due (dd/mm/yyyy)</span><span>Priority</span><span></span></div>
+      <div id="list"></div>
+    </section>
+  </main>
+</div>
+
+<!-- ADMIN APP -->
+<div id="adminApp" class="shell admin" hidden>
+  <aside class="side">
+    <div class="logo"><span class="mark">CT</span><span>Courses Task Manager</span></div>
+    <nav>
+      <p class="nav-h">Admin console</p>
+      <button class="nav-btn on" data-tab="overview"><span>Overview</span></button>
+      <button class="nav-btn" data-tab="users"><span>Users</span></button>
+      <button class="nav-btn" data-tab="requests"><span>Admin requests</span><span class="n" id="reqBadge">0</span></button>
+      <button class="nav-btn" data-tab="logs"><span>Audit logs</span></button>
+      <button class="nav-btn" data-tab="uploads"><span>Uploads</span></button>
+    </nav>
+    <div class="me">
+      <div class="avatar" id="adminAvatar"></div>
+      <div class="info"><b id="adminName"></b><small id="adminEmail"></small><span class="role-pill">Admin</span></div>
+      <button class="btn-out" id="adminLogout">Log out</button>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="head">
+      <div><h1 id="adminTitle">Overview</h1><p id="adminSub">Platform activity at a glance</p></div>
+      <button class="btn ghost" id="adminRefresh" type="button">Refresh</button>
+    </header>
+    <div id="adminBody"></div>
+  </main>
+</div>
+
+<!-- TASK DIALOG -->
+<dialog id="dlg">
+  <form id="taskForm" method="dialog" novalidate>
+    <h2 id="dlgTitle">New task</h2>
+    <div class="field"><label for="fTitle">Title</label><input id="fTitle" maxlength="120" placeholder="e.g. Lab report 3"></div>
+    <div class="row2">
+      <div class="field"><label for="fSub">Course</label><select id="fSub"></select></div>
+      <div class="field"><label for="fType">Type</label><select id="fType"></select></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label for="fDue">Due date (dd/mm/yyyy)</label>
+        <div class="date-wrap">
+          <input id="fDue" inputmode="numeric" placeholder="dd/mm/yyyy" maxlength="10" autocomplete="off">
+          <button type="button" class="lnk cal" id="duePickBtn" aria-label="Pick date from calendar">Calendar</button>
+          <input type="date" id="fDuePick" class="vh" tabindex="-1" aria-hidden="true">
+        </div>
+      </div>
+      <div class="field"><label for="fPri">Priority</label>
+        <select id="fPri"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select></div>
+    </div>
+    <div class="field"><label for="fNotes">Notes (optional)</label><textarea id="fNotes" rows="3" maxlength="300"></textarea></div>
+    <div class="field">
+      <label for="fAttach">Attach files (PDF, PNG, JPG, TXT, ZIP — max 10MB each)</label>
+      <div id="existingFiles" class="existing-files"></div>
+      <input id="fAttach" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.txt,.zip">
+    </div>
+    <p class="err" id="taskErr" role="alert"></p>
+    <div class="dlg-acts"><button type="button" class="btn ghost" id="cancel">Cancel</button><button class="btn" id="saveTask">Save task</button></div>
+  </form>
+</dialog>
+
+<!-- ADD COURSE DIALOG -->
+<dialog id="courseDlg">
+  <form id="courseForm" method="dialog" novalidate>
+    <h2>Add a course</h2>
+    <div class="field"><label for="cTitle">Course name</label><input id="cTitle" maxlength="140" placeholder="e.g. Software Engineering"></div>
+    <div class="field"><label for="cCode">Course code (optional)</label><input id="cCode" maxlength="24" placeholder="e.g. SE320"></div>
+    <p class="err" id="courseErr" role="alert"></p>
+    <div class="dlg-acts"><button type="button" class="btn ghost" id="courseCancel">Cancel</button><button class="btn" id="courseSave">Add course</button></div>
+  </form>
+</dialog>
+
+<!-- DELETE COURSE CONFIRM -->
+<dialog id="delDlg" class="danger">
+  <form method="dialog" novalidate>
+    <h2>Delete course?</h2>
+    <p id="delMsg" class="lead"></p>
+    <p class="err" id="delErr" role="alert"></p>
+    <div class="dlg-acts"><button type="button" class="btn ghost" id="delCancel">Cancel</button><button type="button" class="btn danger" id="delConfirm">Delete course</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status"><span id="toastMsg"></span><button id="undo">Undo</button></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
